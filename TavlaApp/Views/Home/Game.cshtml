@@ -1,0 +1,158 @@
+@{
+    ViewData["Title"] = "Tavla Oyunu";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tavla Oyunu</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/tavla.css" asp-append-version="true" />
+</head>
+<body>
+    <!-- ═══ GİRİŞ EKRANI ═══ -->
+    <div id="lobby" class="lobby">
+        <div class="lobby-card">
+            <div class="lobby-logo">♟</div>
+            <h1 class="lobby-title">Tavla</h1>
+            <p class="lobby-subtitle">Online Tavla Oyunu</p>
+
+            <div class="lobby-form">
+                <div class="input-group">
+                    <label for="playerName">Oyuncu Adı</label>
+                    <input type="text" id="playerName" placeholder="Adınızı girin..." maxlength="20" />
+                </div>
+                <div class="input-group">
+                    <label for="gameId">Oda Kodu</label>
+                    <input type="text" id="gameId" placeholder="Oda kodu girin veya oluşturun..." maxlength="10" />
+                </div>
+
+                <button id="btnPlayRobot" class="btn btn-primary" onclick="joinGame(true)">
+                    🤖 Robota Karşı Oyna
+                </button>
+                <button id="btnPlayOnline" class="btn btn-secondary" onclick="joinGame(false)">
+                    👥 Online (Arkadaşınla) Oyna
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ OYUN EKRANI ═══ -->
+    <div id="gameScreen" class="game-screen hidden">
+        <!-- Üst Bilgi Çubuğu -->
+        <div class="top-bar">
+            <div class="player-info player-top" id="opponentInfo">
+                <span class="player-dot siyah-dot"></span>
+                <span class="player-name" id="opponentName">Rakip</span>
+                <span class="player-captured" id="opponentCaptured"></span>
+            </div>
+            <div class="game-status" id="gameStatus">Oyun bekleniyor...</div>
+            <div class="player-info player-bottom" id="playerInfo">
+                <span class="player-dot beyaz-dot"></span>
+                <span class="player-name" id="playerName2">Siz</span>
+                <span class="player-captured" id="playerCaptured"></span>
+            </div>
+        </div>
+
+        <!-- Ana Oyun Alanı -->
+        <div class="game-area">
+            <!-- Siyah Dışarı (bear-off üst) -->
+            <div class="bearoff-zone bearoff-top" id="bearoffTop">
+                <div class="bearoff-label">Siyah Dışarı</div>
+                <div class="bearoff-count" id="siyahDisari">0</div>
+            </div>
+
+            <!-- TAVLA TAHTASI -->
+            <div class="board-wrapper">
+                <div class="board" id="board">
+                    <!-- Üst yarı (haneler 12-23) -->
+                    <div class="board-half board-top">
+                        <div class="quadrant quadrant-top-left" id="quadTopLeft">
+                            <!-- Haneler 12-17 -->
+                        </div>
+                        <div class="bar bar-top" id="barTop">
+                            <div class="bar-label">BAR</div>
+                            <div class="bar-pieces" id="siyahBar"></div>
+                        </div>
+                        <div class="quadrant quadrant-top-right" id="quadTopRight">
+                            <!-- Haneler 18-23 -->
+                        </div>
+                    </div>
+
+                    <!-- Alt yarı (haneler 0-11) -->
+                    <div class="board-half board-bottom">
+                        <div class="quadrant quadrant-bottom-left" id="quadBottomLeft">
+                            <!-- Haneler 11-6 -->
+                        </div>
+                        <div class="bar bar-bottom" id="barBottom">
+                            <div class="bar-label">BAR</div>
+                            <div class="bar-pieces" id="beyazBar"></div>
+                        </div>
+                        <div class="quadrant quadrant-bottom-right" id="quadBottomRight">
+                            <!-- Haneler 5-0 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hane numaraları üst -->
+                <div class="point-numbers point-numbers-top">
+                    <span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span>
+                    <span class="bar-spacer"></span>
+                    <span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span>
+                </div>
+
+                <!-- Hane numaraları alt -->
+                <div class="point-numbers point-numbers-bottom">
+                    <span>12</span><span>11</span><span>10</span><span>9</span><span>8</span><span>7</span>
+                    <span class="bar-spacer"></span>
+                    <span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span>
+                </div>
+            </div>
+
+            <!-- Beyaz Dışarı (bear-off alt) -->
+            <div class="bearoff-zone bearoff-bottom" id="bearoffBottom">
+                <div class="bearoff-label">Beyaz Dışarı</div>
+                <div class="bearoff-count" id="beyazDisari">0</div>
+            </div>
+        </div>
+
+        <!-- Kontrol Paneli -->
+        <div class="controls">
+            <div class="dice-area" id="diceArea">
+                <div class="dice" id="dice1">?</div>
+                <div class="dice" id="dice2">?</div>
+            </div>
+            <div class="remaining-dice" id="remainingDice"></div>
+            <div class="action-buttons">
+                <button id="btnRollDice" class="btn btn-dice" onclick="rollDice()" disabled>
+                    🎲 Zar At
+                </button>
+                <button id="btnBearOff" class="btn btn-bearoff" onclick="bearOff()" style="display:none;">
+                    📤 Dışarı Çıkar
+                </button>
+            </div>
+        </div>
+
+        <!-- Mesaj Alanı -->
+        <div class="messages-panel">
+            <div class="messages-header">Oyun Mesajları</div>
+            <div class="messages-list" id="messagesList"></div>
+        </div>
+
+        <!-- Oyun Sonu Modal -->
+        <div id="gameOverModal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-icon" id="modalIcon">🏆</div>
+                <h2 id="modalTitle">Oyun Bitti!</h2>
+                <p id="modalMessage"></p>
+                <button class="btn btn-primary" onclick="location.reload()">Yeni Oyun</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+    <script src="~/js/tavla.js" asp-append-version="true"></script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
@@ -20,7 +20,7 @@
 
   <!-- DERLEME ÖNCESİ EVENT: Zombi İşlemi Temizleme -->
   <Target Name="PreBuild" BeforeTargets="PreBuildEvent">
-    <Exec Command="taskkill /f /im TavlaApp.exe 2&gt;nul set errorlevel=0" ContinueOnError="true" />
+    <Exec Command="taskkill /f /im TavlaApp.exe 2&gt;nul || exit /b 0" ContinueOnError="true" />
   </Target>
 
 </Project>

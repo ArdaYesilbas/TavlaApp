@@ -57,7 +57,14 @@ public sealed class TavlaHub(GameManager gameManager, TavlaAI tavlaAI) : Hub
             }
             else
             {
-                // Online modu — ikinci oyuncu bekleniyor
+                // Online modu — oyun ekranına geç ama bekleme modunda
+                await Clients.Caller.SendAsync("BeklemeModuBaslat", new
+                {
+                    GameId = gameId,
+                    Tahta = oda.Tahta,
+                    OyuncuAdi = oyuncuAdi,
+                    Renk = "Beyaz"
+                });
                 await Clients.Caller.SendAsync("BilgiMesaji", "Rakip bekleniyor...");
             }
         }
@@ -68,6 +75,16 @@ public sealed class TavlaHub(GameManager gameManager, TavlaAI tavlaAI) : Hub
             oda.OyunBasladiMi = true;
 
             await Clients.Caller.SendAsync("RenkAtandi", "Siyah", oyuncuAdi);
+
+            // Beyaz oyuncuya rakibin geldiğini bildir
+            if (oda.BeyazConnectionId != null)
+            {
+                await Clients.Client(oda.BeyazConnectionId).SendAsync("RakipKatildi", oyuncuAdi);
+            }
+
+            // Siyah oyuncuya da beyazın adını bildir
+            await Clients.Caller.SendAsync("RakipKatildi", oda.BeyazOyuncuAdi);
+
             await OyunBaslat(oda, false);
         }
         else

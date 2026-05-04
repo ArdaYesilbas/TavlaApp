@@ -47,11 +47,26 @@ function joinGame(oyunModu) {
 //  SIGNALR OLAY DİNLEYİCİLERİ
 // ═══════════════════════════════════════════════════════════════════════════
 
+function updatePlayerDots() {
+    const playerDot = document.querySelector('#playerInfo .player-dot');
+    const opponentDot = document.querySelector('#opponentInfo .player-dot');
+
+    // Kendi rengimize göre dot'ları ayarla
+    if (myColor === "Beyaz") {
+        playerDot.className = 'player-dot beyaz-dot';
+        opponentDot.className = 'player-dot siyah-dot';
+    } else {
+        playerDot.className = 'player-dot siyah-dot';
+        opponentDot.className = 'player-dot beyaz-dot';
+    }
+}
+
 function registerHandlers() {
     connection.on("RenkAtandi", (renk, oyuncuAdi) => {
         myColor = renk;
         console.log("Renk atandı:", renk, oyuncuAdi);
-        document.getElementById('playerName2').textContent = oyuncuAdi + " (" + renk + ")";
+        document.getElementById('playerName2').textContent = oyuncuAdi + " (Ben)";
+        updatePlayerDots();
         addMessage("🎨 Renginiz: " + renk);
     });
 
@@ -60,8 +75,12 @@ function registerHandlers() {
         document.getElementById('lobby').classList.add('hidden');
         document.getElementById('gameScreen').classList.remove('hidden');
 
-        document.getElementById('opponentName').textContent =
-            myColor === "Beyaz" ? data.siyah : data.beyaz;
+        // Rakip adını ve rengini ayarla
+        const opponentColor = myColor === "Beyaz" ? "Siyah" : "Beyaz";
+        const opponentName = myColor === "Beyaz" ? data.siyah : data.beyaz;
+        document.getElementById('opponentName').textContent = opponentName ? opponentName + " (" + opponentColor + ")" : '...';
+
+        updatePlayerDots();
 
         currentBoard = data.tahta;
         console.log("Tahta durumu:", currentBoard);
@@ -69,6 +88,33 @@ function registerHandlers() {
         updateTurnState();
 
         addMessage("🎮 Oyun başladı! " + data.beyaz + " vs " + data.siyah);
+    });
+
+    // İlk oyuncu online modda odaya katıldığında (rakip beklerken)
+    connection.on("BeklemeModuBaslat", (data) => {
+        console.log("Bekleme modu:", data);
+        document.getElementById('lobby').classList.add('hidden');
+        document.getElementById('gameScreen').classList.remove('hidden');
+
+        // Rakip henüz yok, "..." göster
+        document.getElementById('opponentName').textContent = '...';
+        document.getElementById('playerName2').textContent = data.oyuncuAdi + " (Ben)";
+
+        updatePlayerDots();
+
+        currentBoard = data.tahta;
+        renderBoard();
+        updateStatusText("Rakip bekleniyor...");
+
+        addMessage("⏳ Odaya katıldınız. Rakip bekleniyor...");
+    });
+
+    // Rakip odaya katıldığında
+    connection.on("RakipKatildi", (rakipAdi) => {
+        console.log("Rakip katıldı:", rakipAdi);
+        const opponentColor = myColor === "Beyaz" ? "Siyah" : "Beyaz";
+        document.getElementById('opponentName').textContent = rakipAdi + " (" + opponentColor + ")";
+        addMessage("👋 " + rakipAdi + " odaya katıldı!");
     });
 
     connection.on("ZarAtildi", (data) => {
